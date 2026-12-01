@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>APC Sokoto State Situation Room — 2027 General Elections</title>
+  <meta name="description" content="Independent Election Monitoring, Collation & Parallel Vote Tabulation (PVT) Platform for APC Sokoto State, Nigeria.">
+
+  <!-- Zero-Cache Headers & Cache Purging (NFR-01) -->
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        registrations.forEach(function(registration) { registration.unregister(); });
+      });
+    }
+    if (window.caches) {
+      caches.keys().then(function(names) {
+        names.forEach(function(name) { caches.delete(name); });
+      });
+    }
+  </script>
+
+  <!-- INLINE_CSS_PLACEHOLDER -->
+</head>
+<body>
+
+  <!-- ========================================================
+       1. DEDICATED AUTHENTICATION & LOGIN SCREEN (STRICT RBAC)
+       Displayed when no active session exists
+       ======================================================== -->
+  <div id="view-login-screen" class="login-screen-wrapper">
+    <div class="login-card">
+      <div class="login-card-header">
+        <div class="login-logo" id="login-brand-logo">APC</div>
+        <h2 style="font-size: 1.35rem; color: #ffffff; margin-bottom: 0.35rem;">APC SOKOTO STATE SITUATION ROOM</h2>
+        <p style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">
+          Independent Collation &amp; Parallel Vote Tabulation (PVT) • 2027
+        </p>
+        <div style="font-size: 0.78rem; color: var(--apc-accent-light); font-weight: 700; margin-top: 0.35rem;">
+          Sokoto State Directorate of Election Operations (Seat of the Caliphate)
+        </div>
+      </div>
+
+      <form id="standalone-login-form">
+        <div class="filter-group" style="margin-bottom: 1rem; position: relative;">
+          <label class="filter-label" for="auth-username-input">Official INEC Username / Click to Select Any Dashboard (4,262 Logins)</label>
+          <div class="username-picker-wrap">
+            <input type="text" id="auth-username-input" class="form-input username-picker-input" placeholder="Click to select or search by INEC code / LGA / Ward / PU..." required autocomplete="off">
+            <button type="button" class="username-picker-toggle" id="btn-toggle-username-dropdown" title="Show all dashboard logins" aria-label="Show all dashboard logins">▾</button>
+          </div>
+          <div class="username-dropdown-menu" id="auth-username-dropdown" style="display: none;">
+            <!-- Populated dynamically by app.js with Role Tabs + All 4,262 INEC logins -->
+          </div>
+        </div>
+
+        <div class="filter-group" style="margin-bottom: 1.5rem;">
+          <label class="filter-label" for="auth-password-input">Security Passcode</label>
+          <input type="password" id="auth-password-input" class="form-input" value="sokoto2027" required autocomplete="current-password">
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-do-login">
+          🔐 Sign In to Situation Room
+        </button>
+      </form>
+
+      <!-- Always-Available Role & INEC Code Login Browser -->
+      <details open style="margin-top: 1.4rem; border-top: 1px solid var(--border-subtle); padding-top: 0.9rem;">
+        <summary style="font-size: 0.78rem; color: var(--text-muted); cursor: pointer; font-weight: 700; text-transform: uppercase;">
+          🔑 Browse All 4,262 Official INEC Logins (State • 3 Districts • 23 LGAs • 244 Wards • 3,991 PUs)
+        </summary>
+        <div class="login-browser-filters">
+          <select id="login-dir-role" class="form-select login-dir-select">
+            <option value="top">State &amp; Senatorial (4)</option>
+            <option value="lga">All 23 LGA Dashboards</option>
+            <option value="ward">All 244 Ward Dashboards</option>
+            <option value="pu">All 3,991 Polling Unit Agents</option>
+          </select>
+          <select id="login-dir-lga" class="form-select login-dir-select" style="display: none;">
+            <!-- Populated with all 23 INEC LGAs -->
+          </select>
+          <select id="login-dir-ward" class="form-select login-dir-select" style="display: none;">
+            <!-- Populated with INEC Wards in selected LGA -->
+          </select>
+        </div>
+        <div style="margin-top: 0.6rem; display: flex; flex-direction: column; gap: 0.4rem; max-height: 220px; overflow-y: auto;" id="auth-quick-select-list">
+          <!-- Populated dynamically by app.js -->
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       2. AUTHENTICATED SITUATION ROOM DASHBOARD
+       Displayed ONLY when signed in
+       ======================================================== -->
+  <div id="app-authenticated-view" style="display: none;">
+
+    <!-- Top App Header -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand-section">
+          <div class="brand-logo-badge" id="header-brand-logo" title="All Progressives Congress (Sokoto State)">APC</div>
+          <div class="brand-titles">
+            <h1>
+              <span>APC SOKOTO STATE SITUATION ROOM</span>
+            </h1>
+            <div class="brand-tagline">Independent Election Collation &amp; Parallel Vote Tabulation (PVT) • 2027</div>
+          </div>
+        </div>
+
+        <div class="header-status-group">
+          <div class="badge-pulse">
+            <span class="pulse-dot"></span>
+            <span>LIVE PVT FEED • ONLINE</span>
+          </div>
+
+          <!-- Active User Profile Card (Shows ONLY current signed-in user) -->
+          <div class="user-role-card">
+            <span class="role-badge" id="header-user-role">Director</span>
+            <div>
+              <div id="header-user-name" style="font-weight: 700;">APC Sokoto Operations Director</div>
+              <div id="header-user-scope" style="font-size: 0.7rem; color: var(--text-dim);">Statewide (All 23 LGAs)</div>
+            </div>
+          </div>
+
+          <!-- Sign Out Button -->
+          <button type="button" class="btn-signout" id="btn-do-logout" title="Sign out of Situation Room">
+            <span>🚪 Sign Out</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs-wrapper">
+      <div class="nav-tabs">
+        <button class="nav-tab-btn active" data-tab="collation" id="tab-btn-collation">
+          <span>📊 Collation Center</span>
+        </button>
+        <button class="nav-tab-btn" data-tab="upload" id="tab-btn-upload">
+          <span>🗳️ PU Result Entry</span>
+          <span class="tab-badge">Transmit</span>
+        </button>
+        <button class="nav-tab-btn" data-tab="verification" id="tab-btn-verification">
+          <span>🔍 EC8A Queue</span>
+          <span class="tab-badge">Audit</span>
+        </button>
+        <button class="nav-tab-btn" data-tab="incidents" id="tab-btn-incidents">
+          <span>🚨 Incident Center</span>
+        </button>
+        <button class="nav-tab-btn" data-tab="sms" id="tab-btn-sms">
+          <span>📱 2G SMS Gateway</span>
+        </button>
+        <button class="nav-tab-btn" data-tab="audit" id="tab-btn-audit">
+          <span>📋 Audit &amp; Export</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Container -->
+    <main class="app-container">
+
+      <!-- ========================================================
+           TAB 1: COLLATION CENTER (FR-04) — HIDDEN FROM PU AGENTS
+           ======================================================== -->
+      <div id="tab-view-collation">
+        <!-- Cascading Collation Ribbon (FR-04.2) -->
+        <div class="collation-ribbon-card">
+          <div class="ribbon-header">
+            <div class="ribbon-title">
+              <span>🗳️ Cascading Collation Filter Ribbon</span>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted);">
+              Hierarchical Collation: Polling Unit ➔ Ward ➔ LGA ➔ Senatorial District ➔ State
+            </div>
+          </div>
+
+          <div class="ribbon-grid">
+            <div class="filter-group">
+              <label class="filter-label" for="filter-contest">1. Select Election Type</label>
+              <select id="filter-contest" class="form-select">
+                <option value="4" selected>Governorship Election (Feb 6, 2027) — Sokoto State</option>
+                <option value="1">Presidential Election (Jan 16, 2027)</option>
+                <option value="2">Senate (Senatorial District) (Jan 16, 2027)</option>
+                <option value="3">House of Reps (Federal Constituency) (Jan 16, 2027)</option>
+                <option value="5">State House of Assembly (Feb 6, 2027)</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label" id="filter-constituency-label" for="filter-senatorial">2. Senatorial District</label>
+              <select id="filter-senatorial" class="form-select">
+                <!-- Populated dynamically based on Election Type -->
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label" for="filter-lga">3. Local Government Area (LGA)</label>
+              <select id="filter-lga" class="form-select">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label" for="filter-ward">4. Ward (Registration Area)</label>
+              <select id="filter-ward" class="form-select">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scope Indicator Banner -->
+        <div class="scope-banner">
+          <div class="scope-banner-text">
+            Currently Displaying: <strong id="dashboard-contest-title">Governorship Election Collation</strong> | 
+            Status: <strong>Real-Time Parallel Vote Tabulation (PVT)</strong>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="exportCollationCSV()">
+            📥 Export Active Collation (CSV)
+          </button>
+        </div>
+
+        <!-- Summary Metrics Grid -->
+        <div class="collation-summary-grid">
+          <div class="stat-metric-card accent-apc">
+            <span class="stat-label">Total Valid Votes</span>
+            <span class="stat-value" id="metric-total-votes">0</span>
+            <span class="stat-meta">Across monitored PUs</span>
+          </div>
+          <div class="stat-metric-card accent-blue">
+            <span class="stat-label">Accredited Voters (BVAS)</span>
+            <span class="stat-value" id="metric-total-accredited">0</span>
+            <span class="stat-meta">Biometric verification</span>
+          </div>
+          <div class="stat-metric-card accent-amber">
+            <span class="stat-label">Total Ballots Cast</span>
+            <span class="stat-value" id="metric-total-cast">0</span>
+            <span class="stat-meta">Valid + Rejected</span>
+          </div>
+          <div class="stat-metric-card accent-purple">
+            <span class="stat-label">Returns Transmitted</span>
+            <span class="stat-value" id="metric-reported-pus">0 PUs</span>
+            <span class="stat-meta">Verified with Form EC8A</span>
+          </div>
+        </div>
+
+        <!-- FR-04.3 Overall Winner Card -->
+        <div class="winner-card" id="winner-spotlight-card">
+          <!-- Rendered by app.js -->
+        </div>
+
+        <!-- FR-04.4 Hierarchical Party Rankings (1st to 4th) -->
+        <div style="margin-bottom: 0.75rem;">
+          <h3 style="font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <span>🏆 Hierarchical Party Standings (1st to 4th)</span>
+          </h3>
+        </div>
+        <div class="rankings-grid" id="rankings-cards-container">
+          <!-- Rendered by app.js -->
+        </div>
+
+        <!-- FR-04.5 Collation Tabulation Table -->
+        <div class="table-card">
+          <div class="table-card-header">
+            <h3 style="font-size: 1.05rem;">📋 Geographic Collation Breakdown</h3>
+            <div style="font-size: 0.8rem; color: var(--text-muted);">
+              Click "View Wards &amp; PUs" or "Inspect Form EC8A" to drill down
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead id="tabulation-table-head">
+                <!-- Rendered by app.js -->
+              </thead>
+              <tbody id="tabulation-table-body">
+                <!-- Rendered by app.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================================
+           TAB 2: PU AGENT UPLOAD PORTAL (FR-02 & FR-03)
+           ======================================================== -->
+      <div id="tab-view-upload" style="display: none;">
+        <div class="agent-portal-container">
+
+          <!-- Role status banner -->
+          <div class="role-notice-card" id="agent-role-notice">
+            <!-- Dynamically filled by updateAgentPortalRoleAccess() -->
+          </div>
+
+          <form id="pu-agent-entry-form">
+            <div id="agent-form-wrapper">
+
+              <!-- FR-02.1 Cascading 5 Prominent Selectors -->
+              <div class="entry-card">
+                <div class="entry-card-header">
+                  <h3><span>📍 Polling Unit Location Particulars</span></h3>
+                  <span class="status-pill submitted">Step 1 of 3</span>
+                </div>
+
+                <div class="ribbon-grid">
+                  <div class="filter-group">
+                    <label class="filter-label" for="agent-contest-select">1. Election Type</label>
+                    <select id="agent-contest-select" class="form-select">
+                      <option value="4" selected>Governorship Election (Feb 6, 2027) — Sokoto State</option>
+                      <option value="1">Presidential Election (Jan 16, 2027)</option>
+                      <option value="2">Senate (Senatorial District)</option>
+                      <option value="3">House of Reps (Federal Constituency)</option>
+                      <option value="5">State House of Assembly</option>
+                    </select>
+                  </div>
+
+                  <div class="filter-group">
+                    <label class="filter-label">2. Target State (INEC Code)</label>
+                    <input type="text" class="form-input" value="Sokoto State (INEC Code: 33)" disabled style="opacity: 0.85;">
+                  </div>
+
+                  <div class="filter-group">
+                    <label class="filter-label" for="agent-lga-select">3. Local Government Area</label>
+                    <select id="agent-lga-select" class="form-select">
+                      <!-- Populated dynamically -->
+                    </select>
+                  </div>
+
+                  <div class="filter-group">
+                    <label class="filter-label" for="agent-ward-select">4. Ward (Registration Area)</label>
+                    <select id="agent-ward-select" class="form-select">
+                      <!-- Populated dynamically -->
+                    </select>
+                  </div>
+
+                  <div class="filter-group" style="grid-column: 1 / -1;">
+                    <label class="filter-label" for="agent-pu-select">5. Polling Unit (PU)</label>
+                    <select id="agent-pu-select" class="form-select">
+                      <!-- Populated dynamically -->
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- FR-02.2 Dynamic Candidate Cards & FR-02.3 Vote Entry Inputs -->
+              <div class="entry-card">
+                <div class="entry-card-header">
+                  <h3><span>🗳️ Polling Unit Result Entry (Official Party Figures)</span></h3>
+                  <span class="status-pill submitted">Step 2 of 3</span>
+                </div>
+
+                <div class="candidate-inputs-grid">
+                  <!-- APC Candidate Entry -->
+                  <div class="candidate-entry-card apc">
+                    <div class="candidate-header-row">
+                      <div class="candidate-portrait-agent" id="agent-cand-portrait-apc">
+                        <!-- Rendered by app.js -->
+                      </div>
+                      <div class="candidate-meta">
+                        <div class="candidate-party-row">
+                          <span class="party-badge-pill apc">APC</span>
+                          <div class="agent-card-party-logo" id="agent-cand-logo-apc"></div>
+                        </div>
+                        <div class="candidate-title" id="agent-cand-name-apc">Dr. Ahmad Aliyu Sokoto</div>
+                        <div class="candidate-sub" id="agent-cand-sub-apc">Mate: Alh. Idris Mohammed Gobir</div>
+                      </div>
+                    </div>
+                    <div class="vote-input-wrap">
+                      <label style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">VOTES RECORDED</label>
+                      <input type="number" id="agent-vote-apc" class="vote-input" min="0" value="0" required>
+                    </div>
+                  </div>
+
+                  <!-- ADC Candidate Entry -->
+                  <div class="candidate-entry-card adc">
+                    <div class="candidate-header-row">
+                      <div class="candidate-portrait-agent" id="agent-cand-portrait-adc">
+                        <!-- Rendered by app.js -->
+                      </div>
+                      <div class="candidate-meta">
+                        <div class="candidate-party-row">
+                          <span class="party-badge-pill adc">ADC</span>
+                          <div class="agent-card-party-logo" id="agent-cand-logo-adc"></div>
+                        </div>
+                        <div class="candidate-title" id="agent-cand-name-adc">Alh. Manir Muhammad Dan'iya</div>
+                        <div class="candidate-sub" id="agent-cand-sub-adc">Mate: Alh. Isah Bello Ambarura</div>
+                      </div>
+                    </div>
+                    <div class="vote-input-wrap">
+                      <label style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">VOTES RECORDED</label>
+                      <input type="number" id="agent-vote-adc" class="vote-input" min="0" value="0" required>
+                    </div>
+                  </div>
+
+                  <!-- PDP Candidate Entry -->
+                  <div class="candidate-entry-card pdp">
+                    <div class="candidate-header-row">
+                      <div class="candidate-portrait-agent" id="agent-cand-portrait-pdp">
+                        <!-- Rendered by app.js -->
+                      </div>
+                      <div class="candidate-meta">
+                        <div class="candidate-party-row">
+                          <span class="party-badge-pill pdp">PDP</span>
+                          <div class="agent-card-party-logo" id="agent-cand-logo-pdp"></div>
+                        </div>
+                        <div class="candidate-title" id="agent-cand-name-pdp">Alh. Abdullahi Sokoto Abubakar</div>
+                        <div class="candidate-sub" id="agent-cand-sub-pdp">Mate: Alh. Muhammed Rabah Altine</div>
+                      </div>
+                    </div>
+                    <div class="vote-input-wrap">
+                      <label style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">VOTES RECORDED</label>
+                      <input type="number" id="agent-vote-pdp" class="vote-input" min="0" value="0" required>
+                    </div>
+                  </div>
+
+                  <!-- NDC Candidate Entry -->
+                  <div class="candidate-entry-card ndc">
+                    <div class="candidate-header-row">
+                      <div class="candidate-portrait-agent" id="agent-cand-portrait-ndc">
+                        <!-- Rendered by app.js -->
+                      </div>
+                      <div class="candidate-meta">
+                        <div class="candidate-party-row">
+                          <span class="party-badge-pill ndc">NDC</span>
+                          <div class="agent-card-party-logo" id="agent-cand-logo-ndc"></div>
+                        </div>
+                        <div class="candidate-title" id="agent-cand-name-ndc">Alh. Aliyu Shamsudeen Ahmad</div>
+                        <div class="candidate-sub" id="agent-cand-sub-ndc">Mate: Alh. Tukur Aminu</div>
+                      </div>
+                    </div>
+                    <div class="vote-input-wrap">
+                      <label style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">VOTES RECORDED</label>
+                      <input type="number" id="agent-vote-ndc" class="vote-input" min="0" value="0" required>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- FR-02.4 Audit Ballot Inputs -->
+                <div style="margin-top: 1.25rem;">
+                  <h4 style="font-size: 0.95rem; margin-bottom: 0.75rem; color: var(--text-main);">
+                    📑 Ballot Paper &amp; Accreditation Audit (BVAS Reconciled)
+                  </h4>
+                  <div class="audit-inputs-grid">
+                    <div class="audit-field-card">
+                      <label for="agent-audit-acc">Accredited Voters (BVAS)</label>
+                      <input type="number" id="agent-audit-acc" class="form-input" min="0" value="0" required>
+                    </div>
+                    <div class="audit-field-card">
+                      <label for="agent-audit-rej">Rejected / Spoilt Ballots</label>
+                      <input type="number" id="agent-audit-rej" class="form-input" min="0" value="0" required>
+                    </div>
+                    <div class="audit-field-card" style="background: rgba(2, 132, 199, 0.08); border-color: rgba(56, 189, 248, 0.3);">
+                      <label>Auto Total Valid Votes</label>
+                      <div id="agent-calc-valid" style="font-size: 1.35rem; font-weight: 800; color: var(--apc-accent-light);">0</div>
+                    </div>
+                    <div class="audit-field-card" style="background: rgba(34, 197, 94, 0.08); border-color: rgba(34, 197, 94, 0.3);">
+                      <label>Auto Total Votes Cast</label>
+                      <div id="agent-calc-tot" style="font-size: 1.35rem; font-weight: 800; color: #4ade80;">0</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- FR-02.5 Discrepancy Validation Radar -->
+                <div class="discrepancy-radar alert-clean" id="discrepancy-radar-alert">
+                  <span class="radar-icon">📝</span>
+                  <div class="radar-content">
+                    <h4>READY FOR LIVE RESULT ENTRY</h4>
+                    <p>Enter official vote counts and BVAS accreditation figures directly from your stamped INEC Form EC8A.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- FR-03 Form EC8A Photographic Evidence (Mobile & PC) -->
+              <div class="entry-card">
+                <div class="entry-card-header">
+                  <h3><span>📷 Form EC8A Photographic Evidence</span></h3>
+                  <span class="status-pill submitted">Step 3 of 3</span>
+                </div>
+
+                <div class="ec8a-upload-section" id="ec8a-dropzone-label">
+                  <label for="evidence-file" class="ec8a-label-btn">
+                    📷 Choose File / Take Photo
+                  </label>
+                  <input id="evidence-file" type="file" accept="image/*" capture="environment" style="display:none;">
+
+                  <div style="margin: 0.85rem 0; font-size: 0.85rem; color: var(--text-muted);">
+                    Tap anywhere in this box or click the button above to capture a clear snapshot of INEC Form EC8A.
+                  </div>
+
+                  <!-- HTML5 Canvas EC8A Generator Button (FR-03.4) -->
+                  <div style="margin-top: 0.75rem;">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-generate-canvas-ec8a">
+                      📄 Generate Official Form EC8A Image (Canvas Utility)
+                    </button>
+                    <div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 0.3rem;">
+                      Procedurally renders a certified, stamped INEC Form EC8A matching your entered scores.
+                    </div>
+                  </div>
+
+                  <!-- Clickable Photo Preview (FR-03.3) -->
+                  <div class="evidence-preview-wrap" id="agent-preview-wrapper" style="display: none;">
+                    <img id="agent-preview-img" class="evidence-thumbnail-clickable" src="" alt="Form EC8A Preview" title="Click or tap to replace photo">
+                    <div class="thumbnail-hint">👆 Tap or click image anytime to retake or choose another photo</div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);" id="agent-preview-filename">Form-EC8A.png</div>
+                  </div>
+                </div>
+
+                <!-- Submission Confirmation Banner (for PU Agent) -->
+                <div id="agent-submit-receipt" style="display: none; margin-bottom: 1rem; padding: 0.9rem 1rem; border-radius: var(--radius-md); background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; font-size: 0.88rem;"></div>
+
+                <!-- Submission Action Buttons -->
+                <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                  <button type="submit" class="btn btn-primary btn-lg" style="flex: 2;">
+                    🚀 Transmit Certified Polling Unit Return
+                  </button>
+                  <button type="button" class="btn btn-secondary" id="btn-generate-offline-sms" style="flex: 1;">
+                    📱 Generate 2G SMS Code
+                  </button>
+                </div>
+
+                <!-- Offline SMS Output (FR-06) -->
+                <div id="agent-sms-code-output" class="sms-code-box" style="display: none;"></div>
+                <div style="margin-top: 0.5rem; text-align: center;">
+                  <a id="btn-open-sms-app" class="btn btn-warning btn-sm" style="display: none;" target="_blank">
+                    📲 Open Device Default SMS App
+                  </a>
+                </div>
+              </div>
+
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ========================================================
+           TAB 3: FORM EC8A LIGHTBOX & VERIFICATION QUEUE (FR-05)
+           ======================================================== -->
+      <div id="tab-view-verification" style="display: none;">
+        <div style="margin: 1.5rem 0 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <h2 style="font-size: 1.3rem;">🔍 Form EC8A Verification Queue</h2>
+            <p style="font-size: 0.85rem;">Inspect high-resolution polling unit return sheets and confirm INEC official stamp &amp; signatures.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="renderVerificationQueue()">
+            🔄 Refresh Queue
+          </button>
+        </div>
+
+        <div class="rankings-grid" id="verification-queue-cards">
+          <!-- Rendered by app.js -->
+        </div>
+      </div>
+
+      <!-- ========================================================
+           TAB 4: INCIDENT & ELECTORAL ANOMALY CENTER (FR-07)
+           ======================================================== -->
+      <div id="tab-view-incidents" style="display: none;">
+        <div class="incidents-container">
+          
+          <div class="incident-form-card">
+            <h3 style="font-size: 1.1rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+              <span>🚨 Log Electoral Incident</span>
+            </h3>
+            <form id="incident-submission-form">
+              <div class="filter-group" style="margin-bottom: 0.85rem;">
+                <label class="filter-label" for="incident-category">Incident Category</label>
+                <select id="incident-category" class="form-select" required>
+                  <option value="BVAS Malfunction">BVAS Malfunction</option>
+                  <option value="Violence / Thuggery">Violence / Thuggery</option>
+                  <option value="Ballot Snatching">Ballot Snatching</option>
+                  <option value="Vote Buying">Vote Buying</option>
+                  <option value="Late Arrival of Officials">Late Arrival of Officials</option>
+                  <option value="Disrupted Voting">Disrupted Voting</option>
+                  <option value="Other Anomaly">Other Electoral Anomaly</option>
+                </select>
+              </div>
+
+              <div class="filter-group" style="margin-bottom: 0.85rem;">
+                <label class="filter-label" for="incident-severity">Priority Severity</label>
+                <select id="incident-severity" class="form-select" required>
+                  <option value="Critical">Critical (Immediate Halt)</option>
+                  <option value="High">High (Urgent Escalation)</option>
+                  <option value="Medium">Medium (Attention Needed)</option>
+                  <option value="Low">Low (Informational)</option>
+                </select>
+              </div>
+
+              <div class="filter-group" style="margin-bottom: 0.85rem;">
+                <label class="filter-label" for="incident-lga">Local Government Area (All 23 INEC LGAs)</label>
+                <select id="incident-lga" class="form-select" required>
+                  <!-- Dynamically populated with all 23 official INEC LGAs (33/01 - 33/23) -->
+                </select>
+              </div>
+
+              <div class="filter-group" style="margin-bottom: 0.85rem;">
+                <label class="filter-label" for="incident-pu">Official INEC Polling Unit Code / Reference</label>
+                <input type="text" id="incident-pu" class="form-input" placeholder="e.g. 33/16/01/001" required>
+              </div>
+
+              <div class="filter-group" style="margin-bottom: 1.25rem;">
+                <label class="filter-label" for="incident-desc">Incident Description &amp; Eyewitness Details</label>
+                <textarea id="incident-desc" class="form-textarea" rows="3" placeholder="Provide factual description, parties involved, and current situation on ground..." required></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-danger btn-block">
+                🚨 Broadcast Incident Alert
+              </button>
+            </form>
+          </div>
+
+          <div class="incident-feed-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.75rem;">
+              <h3 style="font-size: 1.1rem;">📡 Live Incident Stream</h3>
+              <span class="badge-pulse" style="font-size: 0.7rem;">Real-time Telemetry</span>
+            </div>
+
+            <div id="incidents-feed-list" style="display: flex; flex-direction: column; gap: 0.75rem;">
+              <!-- Rendered by app.js -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ========================================================
+           TAB 5: OFFLINE 2G SMS GATEWAY (FR-06)
+           ======================================================== -->
+      <div id="tab-view-sms" style="display: none;">
+        <div style="max-width: 850px; margin: 1.5rem auto;">
+          
+          <div class="entry-card">
+            <div class="entry-card-header">
+              <h3><span>📱 Situation Room 2G Cellular SMS Ingestor</span></h3>
+              <span class="status-pill verified">Zero-Data Fallback Protocol</span>
+            </div>
+
+            <p style="margin-bottom: 1rem; font-size: 0.9rem;">
+              In remote and border communities across Sokoto State (Sabon Birni, Isa, Gudu, Tangaza, Illela, Kebbe) where mobile data networks fail, 
+              certified APC agents transmit encrypted SMS strings directly to the Situation Room Gateway: <strong>+234 800 APC SMS (272 767)</strong>.
+            </p>
+
+            <div class="filter-group" style="margin-bottom: 1rem;">
+              <label class="filter-label" for="sms-ingest-input">Raw 2G SMS Payload String (Official INEC Code)</label>
+              <input type="text" id="sms-ingest-input" class="form-input" placeholder="APC*33*33/16/01/001*C:4*V:0,0,0,0*A:0*VAL:0*REJ:0*TOT:0#">
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+              <button type="button" class="btn btn-primary" id="btn-ingest-sms-payload">
+                ⚡ Decode &amp; Collate SMS Return
+              </button>
+              <button type="button" class="btn btn-secondary" id="btn-load-sample-sms">
+                Insert SMS Format Template
+              </button>
+            </div>
+
+            <div style="margin-top: 1.5rem; background: #020617; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1rem;">
+              <div style="font-size: 0.75rem; font-weight: 700; color: var(--apc-accent-light); margin-bottom: 0.4rem; text-transform: uppercase;">
+                Protocol Schema Specification (FR-06.2 — INEC State 33)
+              </div>
+              <code style="font-size: 0.8rem; color: #38bdf8; display: block; word-break: break-all;">
+                APC*33*&lt;inec_pu_code&gt;*C:&lt;contest_id&gt;*V:&lt;apc&gt;,&lt;adc&gt;,&lt;pdp&gt;,&lt;ndc&gt;*A:&lt;acc&gt;*VAL:&lt;valid&gt;*REJ:&lt;rej&gt;*TOT:&lt;tot&gt;#
+              </code>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ========================================================
+           TAB 6: AUDIT TRAIL & REPORTS (FR-08)
+           ======================================================== -->
+      <div id="tab-view-audit" style="display: none;">
+        <div style="margin: 1.5rem 0 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <h2 style="font-size: 1.3rem;">📋 Immutable Audit Trail &amp; Legal Exports</h2>
+            <p style="font-size: 0.85rem;">Cryptographically verified timestamped ledger for election tribunal proceedings and press briefings.</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button class="btn btn-primary btn-sm" id="btn-export-collation-csv">
+              📥 Export Collation Data (CSV)
+            </button>
+            <button class="btn btn-secondary btn-sm" id="btn-export-audit-csv">
+              📥 Export Audit Log (CSV)
+            </button>
+            <button class="btn btn-secondary btn-sm" id="btn-print-summary">
+              🖨️ Print Summary
+            </button>
+            <button class="btn btn-warning btn-sm" id="btn-reset-factory-data">
+              🗑️ Clear All Uploaded Returns
+            </button>
+          </div>
+        </div>
+
+        <div class="table-card" style="padding: 1.25rem;">
+          <div class="audit-list" id="audit-ledger-list">
+            <!-- Rendered by app.js -->
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+  </div> <!-- End #app-authenticated-view -->
+
+  <!-- ========================================================
+       MODAL: FORM EC8A LIGHTBOX INSPECTION (FR-05)
+       ======================================================== -->
+  <div class="modal-overlay" id="lightbox-modal-overlay">
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <h3 id="lightbox-title">🔍 Form EC8A Photographic Inspection</h3>
+        <button class="btn btn-secondary btn-sm" id="lightbox-close-btn" style="min-height: 32px; padding: 0.2rem 0.6rem;">✕ Close</button>
+      </div>
+
+      <div class="lightbox-body">
+        <div class="lightbox-viewer-pane" id="lightbox-pan-area">
+          <img id="lightbox-image" class="lightbox-img" src="" alt="Certified Form EC8A">
+          <div class="viewer-toolbar">
+            <button class="viewer-btn" id="btn-zoom-in" title="Zoom In (+)">➕</button>
+            <button class="viewer-btn" id="btn-zoom-out" title="Zoom Out (-)">➖</button>
+            <button class="viewer-btn" id="btn-rotate" title="Rotate 90°">↻</button>
+            <button class="viewer-btn" id="btn-reset-zoom" title="Reset View">↺</button>
+          </div>
+        </div>
+
+        <div class="lightbox-sidebar">
+          <h4 style="font-size: 0.95rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.4rem;">
+            Return Breakdown &amp; Audit
+          </h4>
+
+          <div class="meta-group">
+            <label>Reference Code</label>
+            <span id="lb-meta-ref">APC-PU-SO-001</span>
+          </div>
+
+          <div class="meta-group">
+            <label>Polling Unit</label>
+            <span id="lb-meta-pu">PU-SO-16-01-001</span>
+          </div>
+
+          <div class="meta-group">
+            <label>Current Status</label>
+            <span id="lb-meta-status" class="status-pill verified">Verified</span>
+          </div>
+
+          <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0.75rem;">
+            <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.3rem;">PARTY SCORES</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; font-size: 0.85rem;">
+              <div>APC: <strong id="lb-meta-apc" style="color: var(--party-apc);">0</strong></div>
+              <div>ADC: <strong id="lb-meta-adc">0</strong></div>
+              <div>PDP: <strong id="lb-meta-pdp">0</strong></div>
+              <div>NDC: <strong id="lb-meta-ndc">0</strong></div>
+            </div>
+            <div style="border-top: 1px solid var(--border-subtle); margin-top: 0.5rem; padding-top: 0.4rem; font-size: 0.8rem;">
+              Accredited: <strong id="lb-meta-acc">0</strong> | Valid: <strong id="lb-meta-valid">0</strong>
+            </div>
+          </div>
+
+          <div class="lightbox-actions">
+            <button class="btn btn-success btn-block" id="btn-verify-return">
+              ✅ Verify Return (Matches INEC Stamp)
+            </button>
+            <button class="btn btn-danger btn-block" id="btn-dispute-return">
+              ⚠️ Dispute Return (Flag Discrepancy)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- INLINE_JS_PLACEHOLDER -->
+</body>
+</html>
